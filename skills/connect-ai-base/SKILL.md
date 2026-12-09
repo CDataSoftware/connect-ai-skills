@@ -1,7 +1,7 @@
 ---
 name: connect-ai-base
 description: >
-   Use when the user has CData Connect AI MCP available and is asking business questions that require querying live enterprise data. This includes: questions for live data from an enterprise system (Salesforce, Workday, NetSuite, HubSpot, Jira, SQL Server, Snowflake, etc.); requests to retrieve, look up, or explore data from a connected system, even without naming a specific platform (e.g. "show me my accounts," "pull up recent orders"); the user naming a connector or data source; business-domain questions ("top customers," "open tickets," "headcount by dept," "pipeline by stage") when at least one Connect AI connection is available; or conversations already involving Connect AI tool calls. Enforces the required discovery workflow (getInstructions before any schema/table/column call), covers query construction patterns, error recovery, and SQL dialect guidance. Load connector-specific (connect-ai-salesforce, connect-ai-jira, or connect-ai-googlesheets, etc) skills on top for deeper patterns.
+   Use when the user has CData Connect AI MCP available and is asking business questions that require querying live enterprise data. This includes: questions for live data from an enterprise system (Salesforce, Workday, NetSuite, HubSpot, Jira, SQL Server, Snowflake, etc.); requests to retrieve, look up, or explore data from a connected system, even without naming a specific platform (e.g. "show me my accounts," "pull up recent orders"); the user naming a connector or data source; business-domain questions ("top customers," "open tickets," "headcount by dept," "pipeline by stage") when at least one Connect AI connection is available; or conversations already involving Connect AI tool calls. Enforces the required discovery workflow (getInstructions before any schema/table/column call), covers query construction patterns, safe writes, error recovery, and SQL dialect guidance. Load connector-specific (connect-ai-salesforce, connect-ai-jira, or connect-ai-googlesheets, etc) skills on top for deeper patterns.
 license: MIT
 metadata:
   author: CData Software
@@ -138,6 +138,19 @@ Do I have a driver-specific skill loaded for this source?
 - Cache catalog and instruction results mentally for the conversation — do not re-call unnecessarily.
 - For multi-schema sources, always qualify names as `[Catalog].[Schema].[Table]`.
 
+## Write operations (`execute_insert`, `execute_update`, `execute_delete`, `executeProcedure`)
+
+Writes change a live system of record, and the result message is a row count, not proof. Follow these steps for every write:
+
+1. **Show the change before making it.** List the exact rows and values (target table, row identifiers, old value, new value), then get the user's explicit approval for that list. A request like "clean up these tickets" is not approval for a specific set of updates.
+2. **Bind values as parameters.** Pass user-supplied values through `parameters` (names start with `@`) and declare non-text types in `parameterTypes` (for example `{"@due": "DATE"}`). Never build values into the SQL string.
+3. **Confirm the column takes writes.** Call `getColumns` and check that the column is not read-only before writing to it. For enum or picklist columns, use an exact option value from the source; a near-miss value can be silently ignored.
+4. **Test one row, then batch.** Run the write on a single row first and verify it (step 5) before running the rest.
+5. **Read back and report what the source shows.** After the write, `queryData` the affected rows and compare them with the approved values. `Rows affected: 1` means the statement matched a row, not that every field took the new value. Report what the read-back returned; if it differs, say so instead of reporting success.
+6. **Do not retry a failed write unchanged.** Read the error, check the column and its allowed values, and fix the statement. If the source still rejects it, tell the user which field could not be written rather than writing around it.
+
+For a stored procedure that changes data, apply the same steps: get its parameters with `getProcedureParameters`, show the call, get approval, and read back the result. Some procedures start an asynchronous job; their response is a job reference, not the finished change.
+
 ## SQL Dialect & Supported Functions
 
 CData Connect AI drivers are SQL-92 compliant and also support functions from other SQL dialects (e.g., T-SQL). Before assuming a function is unsupported, consult the CData SQL Reference: https://docs.cloud.cdata.com/en/SQL-Reference/SQL-Reference
@@ -173,6 +186,18 @@ Before assuming there's no data:
 ### `getTables` returns an incomplete or empty list
 
 Almost always means `getInstructions` was skipped, or that the driver needs a scope/database parameter that was revealed in the instructions output. Re-read `getInstructions` for that driver.
+
+### A field the user just added in the source is missing from `getColumns`
+
+Connect AI caches each connection's metadata, so a custom field added or renamed in the source can stay invisible until the cache refreshes. Call the system procedure `SYS_CLEARMETADATACACHE` with `executeProcedure` on that connection and schema, with no parameters. It clears the cached metadata and changes no data; `getProcedures` does not list it. Then call `getColumns` again. If the field is still missing, tell the user rather than guessing a name.
+
+### The same error comes back after a corrected query
+
+An error that names no column or table (a driver or protocol message, for example) usually points to a table or operation the connection cannot serve, not to your SQL. After one corrected attempt fails the same way, stop retrying that table. Look for another table that carries the same data (a lookup through a related table, or `SELECT DISTINCT` of the id and name columns on a table that does work), and tell the user which table failed.
+
+### Result too large to return or to read
+
+A very large result can be cut off in transit or overflow the conversation. Before fetching many rows, run a `COUNT(*)` with the same filters. Then shrink the result at the source: aggregate with `GROUP BY` or `COUNT(DISTINCT ...)` in SQL, select only the columns the answer needs, or split the query into date windows and combine the results. Fetch raw rows only when the user needs the rows themselves.
 
 ### User says "that's the wrong <number / customer / ticket>"
 
