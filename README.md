@@ -38,7 +38,7 @@ npx skills add CDataSoftware/connect-ai-skills --skill connect-ai-manage
 
 | Skill | Family | Description |
 |---|---|---|
-| [`connect-ai-base`](skills/connect-ai-base/SKILL.md) | — | **Base skill.** Required connection confirmation, discovery workflow for the generic MCP Server and Toolkits, query construction, and common error recovery. Load this first — all connector skills compose on top of it. |
+| [`connect-ai-base`](skills/connect-ai-base/SKILL.md) | — | **Base skill.** Required connection confirmation, discovery workflow for the generic MCP Server and Toolkits, query construction, safe write steps, and common error recovery. Load this first — all connector skills compose on top of it. |
 | [`connect-ai-salesforce`](skills/connectors/connect-ai-salesforce/SKILL.md) | CRM/ERP | Salesforce data model, query patterns, stored procedures, and Salesforce-specific conventions. |
 | [`connect-ai-bullhorncrm`](skills/connectors/connect-ai-bullhorncrm/SKILL.md) | CRM/ERP | Bullhorn CRM recruiting data model (Candidates, ClientCorporations, JobOrders, JobSubmissions, Placements), file-attachment procedures, edit-history tables, and Bullhorn conventions. |
 | [`connect-ai-hubspot`](skills/connectors/connect-ai-hubspot/SKILL.md) | Marketing | HubSpot's three schema surfaces (HubSpotV3, HubSpotV4, and legacy), surface identification via `getSchemas`, per-surface data models, stored procedures, write operations, and HubSpot-specific conventions. |
