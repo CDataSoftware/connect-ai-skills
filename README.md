@@ -58,6 +58,7 @@ npx skills add CDataSoftware/connect-ai-skills --skill connect-ai-manage
 | [`connect-ai-gmail`](skills/connectors/connect-ai-gmail/SKILL.md) | Collaboration | Gmail data model (messages, threads, drafts, labels, attachments, and account settings), the label-as-view pattern, SearchQuery-based filtering, base64 attachment retrieval, mail-sending and labeling stored procedures, and Gmail-specific conventions. |
 | [`connect-ai-googledrive`](skills/connectors/connect-ai-googledrive/SKILL.md) | Files | Google Drive data model (files, folders, drives, permissions) and procedures for uploading and downloading file content. |
 | [`connect-ai-instagram`](skills/connectors/connect-ai-instagram/SKILL.md) | Social | Instagram Business data model, media and insights tables, comment/reply write patterns, and Instagram-specific conventions. |
+| [`connect-ai-googlebigquery`](skills/connectors/connect-ai-googlebigquery/SKILL.md) | Database | Google BigQuery dataset-to-schema mapping, case-sensitive dataset and table names, ARRAY and BOOL column handling, BigQuery functions that pass through, cost-aware querying and large results, and job procedures. |
 
 Additional skills will be listed here as they ship.
 
